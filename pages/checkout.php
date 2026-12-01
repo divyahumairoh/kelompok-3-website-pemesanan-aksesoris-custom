@@ -1,118 +1,325 @@
 <?php
-// pages/checkout.php — Halaman Checkout & Pembayaran Terintegrasi (Tanpa JSON)
+// pages/checkout.php — LYDI Checkout & Pembayaran
 require_once __DIR__ . '/../includes/header.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accessory_id'])) {
-    $_SESSION['pending_design'] = [
-        'accessory_id' => $_POST['accessory_id'],
-        'ukuran'       => $_POST['ukuran'] ?? 'S (15.5 cm)',
-        'material_id'  => $_POST['material_id'] ?? 'rose_gold_chain',
-        'bead_ids'     => $_POST['bead_ids'] ?? [],
-        'ukiran_nama'  => $_POST['ukiran_nama'] ?? '',
-        'inisial'      => $_POST['inisial'] ?? '',
-        'charm_id'     => $_POST['charm_id'] ?? '',
-        'total_harga'  => (int)($_POST['total_harga'] ?? 35000),
-    ];
+if (!isset($_SESSION['cart'])) {
+    $_SESSION['cart'] = [];
 }
-$design = $_SESSION['pending_design'] ?? null;
+
+$cart = $_SESSION['cart'];
 $invoice = $_GET['invoice'] ?? '';
 $authError = $_GET['error'] ?? '';
 $authRequired = !empty($_GET['auth_required']);
+
+if (empty($cart) && !$invoice) {
+    header('Location: ' . baseUrl('pages/keranjang.php'));
+    exit;
+}
+
+$charmsMap = [];
+foreach ($pdo->query("SELECT id, nama FROM charms")->fetchAll(PDO::FETCH_ASSOC) as $c) {
+    $charmsMap[(string)$c['id']] = $c['nama'];
+}
+
+$totalProduct = 0;
+$totalItems = 0;
+
+foreach ($cart as $item) {
+    $totalProduct += (int)$item['total_harga'] * (int)$item['quantity'];
+    $totalItems += (int)$item['quantity'];
+}
+
+$totalPayment = $totalProduct;
 ?>
-<section class="container" style="max-width:780px; padding:40px 20px;">
-  <?php if ($invoice): ?>
-    <div class="card">
-      <h2>Pesanan Berhasil Dibuat</h2>
-      <p style="margin-top:8px; color:var(--ink-secondary);">
-        Nomor Invoice: <strong class="mono"><?= htmlspecialchars($invoice) ?></strong>
-      </p>
-      <p style="margin-top:12px; font-size:0.9rem;">
-        Terima kasih telah merancang aksesoris custom di LYDI. Akun dan pesanan Anda telah tersimpan ke tabel relasional MySQL dan langsung terdeteksi di panel Admin.
-      </p>
-      <a href="<?= baseUrl('pages/kustomisasi.php') ?>" class="btn btn-primary" style="margin-top:18px;">Kembali ke Studio</a>
+
+<style>
+.checkout-page {
+    max-width: 1150px;
+    margin: auto;
+    padding: 35px 20px 55px;
+}
+.checkout-heading {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    margin-bottom: 6px;
+}
+.checkout-subtitle {
+    color: var(--ink-secondary);
+    margin-bottom: 25px;
+    font-size: .9rem;
+}
+.checkout-layout {
+    display: grid;
+    grid-template-columns: minmax(0,1.6fr) minmax(270px,.9fr);
+    gap: 22px;
+    align-items: start;
+}
+.checkout-card {
+    background: #FFFCFA;
+    border: 1px solid #E8D5DA;
+    border-radius: 17px;
+    padding: 20px;
+}
+.checkout-item {
+    display: grid;
+    grid-template-columns: 88px 1fr;
+    gap: 14px;
+    align-items: center;
+}
+.checkout-image {
+    width: 88px;
+    height: 98px;
+    object-fit: cover;
+    border-radius: 12px;
+}
+.checkout-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    margin-bottom: 4px;
+}
+.checkout-detail {
+    font-size: .8rem;
+    line-height: 1.7;
+    color: var(--ink-secondary);
+}
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: .88rem;
+    margin: 13px 0;
+}
+.summary-total {
+    border-top: 1px dashed #DCC3CA;
+    padding-top: 15px;
+    font-weight: 700;
+}
+.checkout-empty {
+    text-align: center;
+    padding: 50px 20px;
+}
+.checkout-account-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 16px;
+}
+.checkout-account-grid form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #FFFCFA;
+    border: 1px solid #E8D5DA;
+    border-radius: 15px;
+    padding: 18px;
+}
+@media(max-width:800px) {
+    .checkout-layout {
+        grid-template-columns: 1fr;
+    }
+}
+@media(max-width:600px) {
+    .checkout-account-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<section class="checkout-page">
+
+<?php if ($invoice): ?>
+
+    <div class="checkout-card checkout-empty">
+        <h2 class="checkout-heading">Pesanan Berhasil ♡</h2>
+        <p>Nomor Invoice:</p>
+        <strong><?= htmlspecialchars($invoice) ?></strong>
+        <p style="margin:15px 0;">Terima kasih telah berbelanja di LYDI.</p>
+        <a href="<?= baseUrl('pages/kustomisasi.php') ?>" class="btn btn-primary">
+            Belanja Lagi
+        </a>
     </div>
-  <?php elseif (!$design): ?>
-    <div class="card" style="text-align:center;">
-      <h2>Belum Ada Desain untuk Dibayar</h2>
-      <p style="margin:10px 0 18px; color:var(--ink-secondary);">Rancang aksesoris custom Anda terlebih dahulu di Studio Kustom.</p>
-      <a href="<?= baseUrl('pages/kustomisasi.php') ?>" class="btn btn-primary">Buka Studio Kustom</a>
-    </div>
-  <?php elseif (!$currentUser): ?>
-    <div class="card" style="display:flex; flex-direction:column; gap:18px;">
-      <div>
-        <p style="font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; color:var(--accent-rose); font-size:0.95rem;">
-          Wajib Daftar Akun Pelanggan Sebelum Memesan
-        </p>
-        <h2 style="margin-top:2px;">Daftarkan Diri untuk Melanjutkan Pemesanan</h2>
-        <p style="font-size:0.86rem; color:var(--ink-secondary); margin-top:4px;">
-          Pelanggan wajib mendaftar atau masuk akun terlebih dahulu agar identitas akun dan detail pesanan Anda terdeteksi otomatis di Admin LYDI.
-        </p>
-      </div>
 
-      <div style="padding:14px; border-radius:10px; background:var(--bg-muted); font-size:0.86rem;">
-        <div><strong>Produk Dipilih:</strong> <?= htmlspecialchars(strtoupper($design['accessory_id'])) ?> · Ukuran <?= htmlspecialchars($design['ukuran']) ?></div>
-        <div><strong>Jumlah Manik:</strong> <?= count($design['bead_ids']) ?> butir · <strong>Total Produk:</strong> <span class="mono"><?= formatRupiah($design['total_harga']) ?></span></div>
-      </div>
+<?php else: ?>
 
-      <?php if ($authRequired || $authError): ?>
-        <div style="padding:10px 12px; border-radius:8px; background:#FEF2F2; color:#991B1B; font-size:0.84rem;">
-          <?= htmlspecialchars($authError ?: 'Silakan daftar atau masuk ke akun pelanggan terlebih dahulu sebelum membuat pesanan.') ?>
-        </div>
-      <?php endif; ?>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px;">
-        <form action="<?= baseUrl('process/auth_process.php') ?>" method="POST" style="padding:16px; border:1px solid #E5CFD5; border-radius:12px; background:#FFFDFB; display:flex; flex-direction:column; gap:10px;">
-          <input type="hidden" name="action" value="register">
-          <input type="hidden" name="redirect" value="checkout">
-          <h3 style="font-size:1.15rem; margin-bottom:2px;">Daftar Pelanggan Baru</h3>
-          <input type="text" name="nama" required placeholder="Nama Lengkap">
-          <input type="text" name="no_hp" required placeholder="Nomor WhatsApp Aktif">
-          <input type="email" name="email" required placeholder="Email (contoh@email.com)">
-          <input type="password" name="password" required minlength="6" placeholder="Kata Sandi (min. 6 karakter)">
-          <button type="submit" class="btn btn-primary" style="width:100%;">Daftar &amp; Lanjut Memesan</button>
-        </form>
-
-        <form action="<?= baseUrl('process/auth_process.php') ?>" method="POST" style="padding:16px; border:1px solid #E5CFD5; border-radius:12px; background:#FCF8F4; display:flex; flex-direction:column; gap:10px;">
-          <input type="hidden" name="action" value="login">
-          <input type="hidden" name="redirect" value="checkout">
-          <h3 style="font-size:1.15rem; margin-bottom:2px;">Sudah Punya Akun? Masuk</h3>
-          <input type="email" name="email" required placeholder="Email Terdaftar">
-          <input type="password" name="password" required placeholder="Kata Sandi">
-          <button type="submit" class="btn btn-secondary" style="width:100%; margin-top:auto;">Masuk &amp; Lanjut Memesan</button>
-        </form>
-      </div>
-    </div>
-  <?php else: ?>
-    <div class="card">
-      <div style="padding:10px 14px; border-radius:10px; background:#EDF2EC; border:1px solid #CFE0CF; color:#465C49; font-size:0.84rem; margin-bottom:14px;">
-        Akun Terhubung: <strong><?= htmlspecialchars($currentUser['nama']) ?></strong> (<?= htmlspecialchars($currentUser['email']) ?>)
-      </div>
-      <h2 style="margin-bottom:16px;">Konfirmasi Pengiriman &amp; Pembayaran</h2>
-      <div style="padding:14px; border-radius:10px; background:var(--bg-muted); margin-bottom:18px; font-size:0.88rem;">
-        <div><strong>Produk:</strong> <?= htmlspecialchars(strtoupper($design['accessory_id'])) ?> · Ukuran <?= htmlspecialchars($design['ukuran']) ?></div>
-        <div><strong>Jumlah Manik:</strong> <?= count($design['bead_ids']) ?> butir</div>
-        <div><strong>Ukiran / Inisial:</strong> <?= htmlspecialchars(($design['ukiran_nama'] ?: '-') . ' / ' . ($design['inisial'] ?: '-')) ?></div>
-        <div style="margin-top:6px;"><strong>Total Produk:</strong> <span class="mono"><?= formatRupiah($design['total_harga']) ?></span> (+ Ongkir Rp 12.000)</div>
-      </div>
-
-      <form action="<?= baseUrl('process/order_process.php') ?>" method="POST" style="display:flex; flex-direction:column; gap:14px;">
-        <input type="text" name="nama_penerima" required placeholder="Nama Lengkap Penerima" value="<?= htmlspecialchars($currentUser['nama'] ?? '') ?>">
-        <input type="email" name="email_penerima" required placeholder="Email Penerima" value="<?= htmlspecialchars($currentUser['email'] ?? '') ?>">
-        <input type="text" name="no_hp" required placeholder="Nomor WhatsApp Aktif" value="<?= htmlspecialchars($currentUser['no_hp'] ?? '') ?>">
-        <textarea name="alamat_lengkap" rows="3" required placeholder="Alamat Pengiriman Lengkap"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;">
         <div>
-          <label style="font-size:0.82rem; font-weight:600;">Metode Pembayaran Aman</label>
-          <select name="metode_pembayaran" style="margin-top:6px;">
-            <option value="qris">QRIS Instan</option>
-            <option value="bca_va">BCA Virtual Account</option>
-            <option value="mandiri_va">Mandiri Virtual Account</option>
-            <option value="gopay">GoPay / OVO / DANA</option>
-            <option value="cod">Bayar di Tempat (COD)</option>
-          </select>
+            <h1 class="checkout-heading">Checkout Pesanan ♡</h1>
+            <p class="checkout-subtitle">
+                Lengkapi data pengiriman dan metode pembayaran untuk menyelesaikan pesanan.
+            </p>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Bayar &amp; Buat Pesanan</button>
-      </form>
+        <a href="<?= baseUrl('pages/keranjang.php') ?>" class="btn btn-secondary" style="padding:8px 14px;font-size:.82rem;">
+            ← Kembali ke Keranjang
+        </a>
     </div>
-  <?php endif; ?>
+
+    <div class="checkout-layout">
+
+        <!-- ALAMAT & PEMBAYARAN -->
+        <div>
+            <div class="checkout-card">
+                <h2 style="font-family:'Cormorant Garamond',serif;margin-bottom:10px;">
+                    Alamat &amp; Pembayaran
+                </h2>
+
+                <?php if (!$currentUser): ?>
+
+                    <p style="color:var(--ink-secondary);font-size:.88rem;">
+                        Masuk atau daftar terlebih dahulu sebelum membuat pesanan.
+                    </p>
+
+                    <?php if ($authRequired || $authError): ?>
+                        <div style="padding:12px;margin-top:10px;background:#FEF2F2;color:#991B1B;border-radius:8px;">
+                            <?= htmlspecialchars($authError ?: 'Silakan login terlebih dahulu.') ?>
+                        </div>
+                    <?php endif; ?>
+
+                <?php else: ?>
+
+                    <p style="font-size:.85rem;margin-bottom:14px;">
+                        Akun: <strong><?= htmlspecialchars($currentUser['nama']) ?></strong>
+                        (<?= htmlspecialchars($currentUser['email']) ?>)
+                    </p>
+
+                    <form action="<?= baseUrl('process/order_process.php') ?>"
+                          method="POST"
+                          style="display:flex;flex-direction:column;gap:13px;">
+
+                        <input type="text" name="nama_penerima" required
+                               placeholder="Nama Penerima"
+                               value="<?= htmlspecialchars($currentUser['nama'] ?? '') ?>">
+
+                        <input type="email" name="email_penerima" required
+                               placeholder="Email"
+                               value="<?= htmlspecialchars($currentUser['email'] ?? '') ?>">
+
+                        <input type="text" name="no_hp" required
+                               placeholder="Nomor WhatsApp"
+                               value="<?= htmlspecialchars($currentUser['no_hp'] ?? '') ?>">
+
+                        <textarea name="alamat_lengkap" rows="3" required
+                                  placeholder="Alamat lengkap, kecamatan, kota, kode pos"></textarea>
+
+                        <label style="font-size:.85rem;font-weight:600;">
+                            Metode Pembayaran
+                        </label>
+
+                        <select name="metode_pembayaran">
+                            <option value="qris">QRIS</option>
+                            <option value="bca_va">BCA Virtual Account</option>
+                            <option value="mandiri_va">Mandiri Virtual Account</option>
+                            <option value="gopay">GoPay / OVO / DANA</option>
+                            <option value="cod">Bayar di Tempat (COD)</option>
+                        </select>
+
+                        <button type="submit" class="btn btn-primary" style="width:100%;">
+                            Buat Pesanan · <?= formatRupiah($totalPayment) ?>
+                        </button>
+                    </form>
+
+                <?php endif; ?>
+            </div>
+
+            <?php if (!$currentUser): ?>
+                <div class="checkout-account-grid">
+
+                    <!-- DAFTAR -->
+                    <form action="<?= baseUrl('process/auth_process.php') ?>" method="POST">
+                        <input type="hidden" name="action" value="register">
+                        <input type="hidden" name="redirect" value="checkout">
+
+                        <h3>Daftar Akun Baru</h3>
+                        <input type="text" name="nama" required placeholder="Nama Lengkap">
+                        <input type="text" name="no_hp" required placeholder="Nomor WhatsApp">
+                        <input type="email" name="email" required placeholder="Email">
+                        <input type="password" name="password" required minlength="6" placeholder="Password">
+
+                        <button class="btn btn-primary" type="submit">
+                            Daftar &amp; Lanjut
+                        </button>
+                    </form>
+
+                    <!-- LOGIN -->
+                    <form action="<?= baseUrl('process/auth_process.php') ?>" method="POST">
+                        <input type="hidden" name="action" value="login">
+                        <input type="hidden" name="redirect" value="checkout">
+
+                        <h3>Sudah Punya Akun?</h3>
+                        <input type="email" name="email" required placeholder="Email">
+                        <input type="password" name="password" required placeholder="Password">
+
+                        <button class="btn btn-secondary" type="submit">
+                            Masuk &amp; Lanjut
+                        </button>
+                    </form>
+
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- RINGKASAN ITEM & PEMBAYARAN -->
+        <aside class="checkout-card">
+
+            <h2 style="font-family:'Cormorant Garamond',serif;margin-bottom:16px;">
+                Ringkasan Pesanan
+            </h2>
+
+            <?php foreach ($cart as $cartId => $item): ?>
+                <?php
+                $stmt = $pdo->prepare("SELECT * FROM accessories WHERE id = ?");
+                $stmt->execute([$item['accessory_id']]);
+                $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                $name = $product['nama'] ?? strtoupper($item['accessory_id']);
+                $image = baseUrl('assets/img/' . $item['accessory_id'] . '.jpg');
+                $charmKeyVal = (string)($item['charm_id'] ?? '');
+                $charmLabel = $charmKeyVal !== '' ? ($charmsMap[$charmKeyVal] ?? $charmKeyVal) : '-';
+                $beadCount = is_array($item['bead_ids'] ?? null) ? count($item['bead_ids']) : 0;
+                ?>
+
+                <div class="checkout-item" style="margin-bottom:14px;">
+                    <img src="<?= htmlspecialchars($image) ?>"
+                         class="checkout-image"
+                         alt="<?= htmlspecialchars($name) ?>">
+
+                    <div>
+                        <div class="checkout-name"><?= htmlspecialchars($name) ?></div>
+                        <div class="checkout-detail">
+                            Ukuran: <?= htmlspecialchars($item['ukuran']) ?><br>
+                            Manik: <?= $beadCount ?> butir · Jumlah: <?= (int)$item['quantity'] ?><br>
+                            Inisial: <?= htmlspecialchars($item['inisial'] ?: '-') ?><br>
+                            Charm: <?= htmlspecialchars($charmLabel) ?>
+                        </div>
+                        <div style="color:#A86473;font-weight:700;font-size:.85rem;margin-top:4px;">
+                            <?= formatRupiah((int)$item['total_harga'] * (int)$item['quantity']) ?>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+
+            <div class="summary-row">
+                <span>Total Item</span>
+                <strong><?= $totalItems ?> item</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Total Harga Produk</span>
+                <strong><?= formatRupiah($totalProduct) ?></strong>
+            </div>
+
+            <div class="summary-row summary-total">
+                <span>Total Pembayaran</span>
+                <strong style="color:#A86473;">
+                    <?= formatRupiah($totalPayment) ?>
+                </strong>
+            </div>
+
+        </aside>
+
+    </div>
+
+<?php endif; ?>
+
 </section>
+
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
