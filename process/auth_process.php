@@ -1,4 +1,3 @@
-
 <?php
 // process/auth_process.php
 // Proses Login, Register & Logout LYDI
