@@ -343,3 +343,117 @@ select {
 @media (max-width: 1023px) {
   .triptych-grid, .studio-grid { grid-template-columns: 1fr; }
 }
+
+/* ============================================================
+   TABEL ADMIN (Kelola Pesanan, Kelola Pelanggan, Laporan)
+   ============================================================ */
+.data-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.84rem;
+}
+
+.data-table th {
+  text-align: left;
+  padding: 10px 14px;
+  white-space: nowrap;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  background: #F6E9EC;
+  border-bottom: 1px solid #E5CFD5;
+}
+.data-table th:first-child { border-radius: 10px 0 0 10px; }
+.data-table th:last-child  { border-radius: 0 10px 10px 0; }
+
+.data-table td {
+  padding: 14px;
+  vertical-align: top;
+  border-bottom: 1px solid #F0E1E5;
+}
+.data-table tbody tr:hover td { background: #FDF7F8; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+
+.data-table .nowrap { white-space: nowrap; }
+
+/* Daftar item dalam satu pesanan */
+.data-table .item-line {
+  padding: 0 0 9px;
+  margin: 0 0 9px;
+  border-bottom: 1px dashed #EBD6DB;
+  min-width: 230px;
+}
+.data-table .item-line:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+.data-table .item-name {
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.35;
+}
+.data-table .item-qty {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent-rose);
+  margin-left: 4px;
+}
+.data-table .item-meta {
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+.data-table .sub {
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+/* Badge status */
+.data-table .badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: #F6E9EC;
+  color: #7C6167;
+  border: 1px solid #E5CFD5;
+  white-space: nowrap;
+}
+.data-table .badge.ok   { background: #EAF2EA; color: #465C49; border-color: #C9DCCB; }
+.data-table .badge.warn { background: #FBF1E2; color: #8A6532; border-color: #EBD7B5; }
+.data-table .badge.bad  { background: #FBE9EA; color: #9E3F46; border-color: #EBC3C6; }
+
+.data-table .stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.data-table .stack small {
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+/* Form ubah status pesanan */
+.data-table .status-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.data-table .status-form select {
+  width: auto;
+  min-width: 104px;
+}
