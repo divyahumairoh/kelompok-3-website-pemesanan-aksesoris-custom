@@ -126,6 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['charm_action'])) {
         if ($cAksi === 'ubah' && $galatBaru !== '' && $cId > 0) {
             $redirectUrl .= '&edit_charm=' . $cId;
         }
+        $redirectUrl .= '#koleksi-charm';
         header('Location: ' . $redirectUrl);
         exit;
     }
@@ -213,6 +214,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['material_action'])) {
         if ($mAksi === 'ubah' && $mGalatBaru !== '' && $mId !== '') {
             $redirectMat .= '&edit_material=' . urlencode($mId);
         }
+        $redirectMat .= '#kelola-bahan-warna';
         header('Location: ' . $redirectMat);
         exit;
     }
@@ -516,7 +518,7 @@ $reportOrders = array_filter($orders, function ($ord) use ($dari, $sampai) {
                   <?= formatRupiah($acc['harga_dasar']) ?> · Maks. <?= (int)$acc['maks_manik'] ?> manik
                 </div>
               </div>
-              <a href="<?= $urlProduk ?>&edit_accessory=<?= (int)$acc['id'] ?>" class="btn btn-secondary" style="text-decoration:none;">Edit</a>
+              <a href="<?= $urlProduk ?>&edit_accessory=<?= (int)$acc['id'] ?>#form-edit-produk-utama" class="btn btn-secondary" style="text-decoration:none;">Edit</a>
             </div>
           <?php endforeach; ?>
         </div>
@@ -545,7 +547,7 @@ $reportOrders = array_filter($orders, function ($ord) use ($dari, $sampai) {
           <div style="padding:14px; border:1px solid #E5CFD5; border-radius:12px; background:#FAF0F2; margin:12px 0;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
               <strong>Edit Bahan: <?= htmlspecialchars($editMaterial['nama'] ?? '') ?></strong>
-              <a href="<?= $urlProduk ?>" class="btn btn-secondary" style="text-decoration:none;">← Batal</a>
+              <a href="<?= $urlProduk ?>#kelola-bahan-warna" class="btn btn-secondary" style="text-decoration:none;">← Batal</a>
             </div>
             <form action="<?= $urlProduk ?>&edit_material=<?= urlencode((string)$editMaterial['id']) ?>" method="POST" style="display:grid; grid-template-columns:2fr auto 1fr auto; gap:8px; align-items:end;">
               <input type="hidden" name="material_action" value="ubah">
@@ -595,7 +597,7 @@ $reportOrders = array_filter($orders, function ($ord) use ($dari, $sampai) {
                   </div>
                 </div>
               </div>
-              <a href="<?= $urlProduk ?>&edit_material=<?= urlencode($mtId) ?>" class="btn btn-secondary" style="text-decoration:none; padding:5px 10px;">Edit</a>
+              <a href="<?= $urlProduk ?>&edit_material=<?= urlencode($mtId) ?>#kelola-bahan-warna" class="btn btn-secondary" style="text-decoration:none; padding:5px 10px;">Edit</a>
             </div>
           <?php endforeach; ?>
         </div>
@@ -634,7 +636,7 @@ $reportOrders = array_filter($orders, function ($ord) use ($dari, $sampai) {
                   <div class="mono" style="font-size:0.78rem; color:var(--ink-secondary);"><?= formatRupiah($bd['harga_per_butir']) ?> · Stok <?= (int)$bd['stok'] ?></div>
                 </div>
               </div>
-              <a href="<?= $urlProduk ?>&edit_bead=<?= (int)$bd['id'] ?>" class="btn btn-secondary" style="text-decoration:none; padding:5px 10px;">Edit</a>
+              <a href="<?= $urlProduk ?>&edit_bead=<?= (int)$bd['id'] ?>#form-edit-manik" class="btn btn-secondary" style="text-decoration:none; padding:5px 10px;">Edit</a>
             </div>
           <?php endforeach; ?>
         </div>
@@ -654,7 +656,7 @@ $reportOrders = array_filter($orders, function ($ord) use ($dari, $sampai) {
           <div style="padding:14px; border:1px solid #E5CFD5; border-radius:12px; background:#FAF0F2; margin:12px 0;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
               <strong>Edit Charm: <?= htmlspecialchars($editCharm['nama']) ?></strong>
-              <a href="<?= $urlProduk ?>" class="btn btn-secondary" style="text-decoration:none;">← Batal</a>
+              <a href="<?= $urlProduk ?>#koleksi-charm" class="btn btn-secondary" style="text-decoration:none;">← Batal</a>
             </div>
             <form action="<?= $urlProduk ?>&edit_charm=<?= (int)$editCharm['id'] ?>" method="POST" enctype="multipart/form-data" style="display:grid; grid-template-columns:2fr 1.5fr 1fr 1fr; gap:8px; align-items:end;">
               <input type="hidden" name="charm_action" value="ubah">
@@ -700,7 +702,7 @@ $reportOrders = array_filter($orders, function ($ord) use ($dari, $sampai) {
                 <div style="font-size:0.74rem; color:var(--ink-secondary);"><?= htmlspecialchars($ch['bahan'] ?? '') ?></div>
                 <div class="mono" style="font-size:0.8rem; color:var(--accent-rose); margin-top:5px;"><?= formatRupiah($ch['harga']) ?> · Stok <?= (int)$ch['stok'] ?></div>
                 <div style="display:flex; gap:6px; margin-top:8px;">
-                  <a href="<?= $urlProduk ?>&edit_charm=<?= (int)$ch['id'] ?>" class="btn btn-secondary" style="text-decoration:none; padding:5px 10px;">Edit</a>
+                  <a href="<?= $urlProduk ?>&edit_charm=<?= (int)$ch['id'] ?>#koleksi-charm" class="btn btn-secondary" style="text-decoration:none; padding:5px 10px;">Edit</a>
                   <form action="<?= $urlProduk ?>" method="POST" onsubmit="return confirm('Yakin ingin menghapus charm ini?');">
                     <input type="hidden" name="charm_action" value="hapus">
                     <input type="hidden" name="charm_id" value="<?= (int)$ch['id'] ?>">
