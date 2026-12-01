@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/header.php';
 
 $inv = trim($_GET['inv'] ?? '');
 $order = null;
+$items = [];
 $errorMsg = '';
 
 function invAmbil(array $row, array $keys, string $default = '-'): string {
@@ -20,10 +21,26 @@ if ($inv === '') {
 } else {
     $stmt = $pdo->prepare("SELECT * FROM orders WHERE kode_invoice = ? LIMIT 1");
     $stmt->execute([$inv]);
-    $order = $stmt->fetch() ?: null;
+    $order = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
 
     if (!$order) {
         $errorMsg = 'Invoice dengan kode "' . $inv . '" tidak ditemukan.';
+    } else {
+        $itemStmt = $pdo->prepare("
+            SELECT
+                oi.*,
+                a.nama AS accessory_nama,
+                m.nama AS material_nama,
+                c.nama AS charm_nama
+            FROM order_items oi
+            LEFT JOIN accessories a ON oi.accessory_id = a.id
+            LEFT JOIN materials m ON oi.material_id = m.id
+            LEFT JOIN charms c ON oi.charm_id = c.id
+            WHERE oi.order_id = ?
+            ORDER BY oi.id ASC
+        ");
+        $itemStmt->execute([(int)$order['id']]);
+        $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
 ?>
@@ -65,9 +82,6 @@ if ($inv === '') {
       $tglOrder      = invAmbil($order, ['created_at', 'tanggal_pesan'], '-');
       $namaPenerima  = invAmbil($order, ['nama_penerima', 'nama_pemesan'], '-');
       $noHp          = invAmbil($order, ['no_hp', 'telepon', 'no_telp'], '-');
-      $namaProduk    = invAmbil($order, ['nama_produk', 'produk_nama', 'jenis_produk', 'aksesoris_nama'], 'Aksesoris Kustom');
-      $ukuran        = invAmbil($order, ['ukuran_cm', 'ukuran', 'size'], '-');
-      $namaBahan     = invAmbil($order, ['nama_bahan', 'bahan_nama', 'bahan', 'material_nama'], '-');
       $statusBayar   = invAmbil($order, ['status_pembayaran'], '-');
       $statusPesanan = invAmbil($order, ['status_pesanan'], 'Pending');
       $totalBayar    = (int)($order['total_bayar'] ?? 0);
@@ -97,11 +111,52 @@ if ($inv === '') {
           </div>
         </div>
 
-        <div style="padding:14px; border-radius:12px; background:#FFFDFB; border:1px solid #E5CFD5; margin-top:10px; font-size:0.86rem;">
-          <div><strong><?= htmlspecialchars($namaProduk) ?></strong></div>
-          <div style="color:var(--ink-secondary); font-size:0.8rem; margin-top:3px;">
-            Ukuran: <span class="mono"><?= htmlspecialchars($ukuran) ?></span> · Bahan: <?= htmlspecialchars($namaBahan) ?>
-          </div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+          <?php if (!empty($items)): ?>
+            <?php foreach ($items as $it): ?>
+              <?php
+              $namaProduk = invAmbil($it, ['accessory_nama', 'accessory_id'], 'Aksesoris Kustom');
+              $ukuranItem = invAmbil($it, ['ukuran', 'ukuran_cm', 'size'], '-');
+              $bahanItem  = invAmbil($it, ['material_nama', 'material_id'], '-');
+              $inisialStr = trim((string)($it['inisial'] ?? ''));
+              $charmStr   = trim((string)($it['charm_nama'] ?? ''));
+              $jmlManik   = (int)($it['jumlah_manik'] ?? 0);
+              $qtyItem    = max(1, (int)($it['qty'] ?? 1));
+              $hargaSat   = (int)($it['harga_satuan'] ?? 0);
+              $subItem    = $hargaSat * $qtyItem;
+              ?>
+              <div style="padding:14px; border-radius:12px; background:#FFFDFB; border:1px solid #E5CFD5; font-size:0.86rem; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                <div>
+                  <div><strong><?= htmlspecialchars($namaProduk) ?></strong> <span class="mono" style="font-size:0.78rem; color:var(--ink-secondary);">× <?= $qtyItem ?></span></div>
+                  <div style="color:var(--ink-secondary); font-size:0.8rem; margin-top:4px; line-height:1.65;">
+                    Ukuran: <span class="mono"><?= htmlspecialchars($ukuranItem) ?></span> · Bahan: <?= htmlspecialchars($bahanItem) ?><br>
+                    Manik: <span class="mono"><?= $jmlManik ?></span> butir
+                    <?php if ($inisialStr !== ''): ?>
+                      · Inisial: <strong class="mono"><?= htmlspecialchars($inisialStr) ?></strong>
+                    <?php endif; ?>
+                    <?php if ($charmStr !== ''): ?>
+                      · Charm: <strong><?= htmlspecialchars($charmStr) ?></strong>
+                    <?php endif; ?>
+                  </div>
+                </div>
+                <div class="mono" style="font-weight:700; color:var(--accent-rose); font-size:0.88rem;">
+                  <?= formatRupiah($subItem) ?>
+                </div>
+              </div>
+            <?php endforeach; ?>
+          <?php else: ?>
+            <?php
+            $namaProduk = invAmbil($order, ['nama_produk', 'produk_nama', 'jenis_produk', 'aksesoris_nama'], 'Aksesoris Kustom');
+            $ukuran     = invAmbil($order, ['ukuran_cm', 'ukuran', 'size'], '-');
+            $namaBahan  = invAmbil($order, ['nama_bahan', 'bahan_nama', 'bahan', 'material_nama'], '-');
+            ?>
+            <div style="padding:14px; border-radius:12px; background:#FFFDFB; border:1px solid #E5CFD5; font-size:0.86rem;">
+              <div><strong><?= htmlspecialchars($namaProduk) ?></strong></div>
+              <div style="color:var(--ink-secondary); font-size:0.8rem; margin-top:3px;">
+                Ukuran: <span class="mono"><?= htmlspecialchars($ukuran) ?></span> · Bahan: <?= htmlspecialchars($namaBahan) ?>
+              </div>
+            </div>
+          <?php endif; ?>
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:14px; border-top:1px solid #E5CFD5;">
