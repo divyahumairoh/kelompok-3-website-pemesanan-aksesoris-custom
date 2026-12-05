@@ -3,6 +3,9 @@
 require_once __DIR__ . '/../includes/header.php';
 
 $inv = trim($_GET['inv'] ?? '');
+$invoiceBackUrl = $isAdmin
+    ? baseUrl('pages/admin.php?tab=pesanan')
+    : baseUrl('pages/track_order.php' . ($inv !== '' ? '?inv=' . urlencode($inv) : ''));
 $order = null;
 $items = [];
 $beadsByItem = [];
@@ -48,6 +51,10 @@ if ($inv === '') {
     if (!$order) {
         $errorMsg = 'Data invoice dengan kode "' . $inv . '" tidak ditemukan.';
     } else {
+        if ($isAdmin) {
+            $invoiceBackUrl = baseUrl('pages/admin.php?tab=pesanan#order-' . (int)$order['id']);
+        }
+
         $itemStmt = $pdo->prepare("
             SELECT
                 oi.*,
@@ -229,8 +236,8 @@ if ($inv === '') {
     <!-- Tombol Navigasi & Cetak -->
     <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <a href="<?= baseUrl('pages/track_order.php' . ($inv !== '' ? '?inv=' . urlencode($inv) : '')) ?>" class="btn btn-secondary" style="text-decoration:none;">
-          ← Kembali ke Lacak Pesanan
+        <a href="<?= htmlspecialchars($invoiceBackUrl) ?>" class="btn btn-secondary" style="text-decoration:none;">
+          <?= $isAdmin ? '← Kembali ke Kelola Pesanan' : '← Kembali ke Lacak Pesanan' ?>
         </a>
         <?php if ($order): ?>
           <a href="<?= baseUrl('pages/invoice.php?inv=' . urlencode($order['kode_invoice'])) ?>" class="btn btn-secondary" style="text-decoration:none;">
@@ -247,7 +254,9 @@ if ($inv === '') {
       <div class="card" style="text-align:center; padding:32px;">
         <h2 style="font-size:1.4rem; margin:0 0 8px;">Detail Invoice Tidak Tersedia</h2>
         <p style="color:#b3363f; font-size:0.88rem; margin:0 0 18px;"><?= htmlspecialchars($errorMsg) ?></p>
-        <a href="<?= baseUrl('pages/track_order.php') ?>" class="btn btn-primary" style="text-decoration:none;">Cari Invoice</a>
+        <a href="<?= htmlspecialchars($invoiceBackUrl) ?>" class="btn btn-primary" style="text-decoration:none;">
+          <?= $isAdmin ? 'Kembali ke Kelola Pesanan' : 'Cari Invoice' ?>
+        </a>
       </div>
     <?php else: ?>
       <?php
