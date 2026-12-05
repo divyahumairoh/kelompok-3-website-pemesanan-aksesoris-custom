@@ -15,6 +15,12 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
 }
 ?>
 
+<div class="container studio-page-toolbar">
+  <a href="<?= baseUrl('index.php') ?>" class="btn btn-secondary" style="text-decoration:none;">
+    ← Kembali ke Beranda
+  </a>
+</div>
+
 <section class="container studio-grid" id="lydi-studio-app">
 
   <!-- PANEL PREVIEW -->
@@ -38,7 +44,9 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
       </div>
 
       <div class="preview-box">
-        <svg id="live-svg-preview" viewBox="0 0 320 290" width="100%" height="100%"></svg>
+        <svg id="live-svg-preview" viewBox="0 0 320 290" width="100%" height="100%"
+             role="img" aria-label="Visualisasi 3D aksesori kustom"></svg>
+        <span class="preview-hint" aria-hidden="true">Gerakkan kursor untuk melihat dari berbagai sudut</span>
       </div>
     </div>
 
@@ -297,6 +305,7 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
      ELEMENT
   ============================== */
   var svg       = document.getElementById('live-svg-preview');
+  var previewBox = svg ? svg.closest('.preview-box') : null;
   var sizeSel   = document.getElementById('size-select');
   var charmSel  = document.getElementById('charm-select');
   var thumb     = document.getElementById('charm-thumb');
@@ -306,6 +315,26 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
   var hiddenBox = document.getElementById('hidden-design-inputs');
 
   var beads = [];
+
+  if (previewBox && svg
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    previewBox.addEventListener('pointermove', function (event) {
+      if (event.pointerType === 'touch') return;
+
+      var bounds = previewBox.getBoundingClientRect();
+      var horizontal = (event.clientX - bounds.left) / bounds.width;
+      var vertical = (event.clientY - bounds.top) / bounds.height;
+
+      svg.style.setProperty('--preview-tilt-x', ((0.5 - vertical) * 12).toFixed(1) + 'deg');
+      svg.style.setProperty('--preview-tilt-y', ((horizontal - 0.5) * 16).toFixed(1) + 'deg');
+    });
+
+    previewBox.addEventListener('pointerleave', function () {
+      svg.style.removeProperty('--preview-tilt-x');
+      svg.style.removeProperty('--preview-tilt-y');
+    });
+  }
 
   var SIZE_OPTIONS = {
     gelang: [
