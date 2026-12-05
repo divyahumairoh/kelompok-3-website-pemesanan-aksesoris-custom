@@ -75,10 +75,17 @@ function ringkasanItemOrder(array $ord): string {
 
     <!-- Header & Pencarian Kode Invoice -->
     <div class="card">
-      <p style="font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; color:var(--accent-rose); font-size:0.95rem; margin-bottom:2px;">
-        Atelier LYDI · Pelacakan Pesanan
-      </p>
-      <h2 style="font-size:1.7rem; margin:0 0 6px;">Lacak Pesanan Anda</h2>
+      <div class="page-heading-row">
+        <div>
+          <p style="font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; color:var(--accent-rose); font-size:0.95rem; margin-bottom:2px;">
+            Atelier LYDI · Pelacakan Pesanan
+          </p>
+          <h2 style="font-size:1.7rem; margin:0 0 6px;">Lacak Pesanan Anda</h2>
+        </div>
+        <a href="<?= baseUrl('index.php') ?>" class="btn btn-secondary" style="text-decoration:none;">
+          ← Kembali ke Beranda
+        </a>
+      </div>
       <p style="font-size:0.84rem; color:var(--ink-secondary); margin:0 0 16px;">
         Masukkan kode invoice untuk melihat status pembuatan dan pengiriman aksesoris kustom Anda.
       </p>
