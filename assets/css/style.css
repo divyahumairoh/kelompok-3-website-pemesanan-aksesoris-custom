@@ -96,15 +96,72 @@ h1, h2, h3, .brand-logo {
 }
 
 .nav-links a {
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
   color: var(--ink-secondary);
   font-size: 0.88rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: color 0.16s ease;
+  transition: color 0.16s ease, transform 0.16s ease;
 }
 
 .nav-links a:hover { color: var(--ink-primary); }
+.nav-links a:active { transform: translateY(1px); }
+.nav-links:not(.admin-nav-links) a.active {
+  position: relative;
+  color: var(--accent-rose);
+  font-weight: 700;
+}
+.nav-links:not(.admin-nav-links) a.active::after {
+  position: absolute;
+  right: 0;
+  bottom: -7px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent-rose);
+  content: "";
+}
+
+.header-cta-active {
+  box-shadow: 0 0 0 3px rgba(168, 100, 115, 0.16);
+}
+
+.page-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.studio-page-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 12px;
+  padding-bottom: 0;
+}
+
+input,
+select,
+textarea {
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.step-tab-btn {
+  transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.step-tab-btn:not(.active):hover {
+  background: rgba(168, 100, 115, 0.08);
+  color: var(--ink-primary);
+}
+
+.step-tab-btn:active {
+  transform: scale(0.98);
+}
 
 /* Tactile Animated Buttons */
 .btn {
@@ -168,6 +225,12 @@ h1, h2, h3, .brand-logo {
   border-radius: 16px;
   padding: 20px;
   box-shadow: 0 12px 30px -20px rgba(96, 62, 68, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.card:hover {
+  border-color: rgba(168, 100, 115, 0.62);
+  box-shadow: 0 16px 34px -22px rgba(96, 62, 68, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .arch-card {
@@ -210,6 +273,50 @@ h1, h2, h3, .brand-logo {
   justify-content: center;
   position: relative;
   overflow: hidden;
+  perspective: 1050px;
+  perspective-origin: 50% 45%;
+}
+
+.preview-box #live-svg-preview {
+  position: relative;
+  z-index: 1;
+  transform-origin: 50% 50%;
+  transform-style: preserve-3d;
+  animation: studio-preview-float 7s ease-in-out infinite;
+  filter: drop-shadow(0 12px 10px rgba(126, 69, 83, 0.14));
+  will-change: transform;
+}
+
+.preview-hint {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  padding: 5px 9px;
+  border: 1px solid rgba(206, 173, 181, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 253, 250, 0.76);
+  color: var(--ink-secondary);
+  font-size: 0.66rem;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+@keyframes studio-preview-float {
+  0%, 100% {
+    transform:
+      perspective(1050px)
+      rotateX(calc(5deg + var(--preview-tilt-x, 0deg)))
+      rotateY(calc(-7deg + var(--preview-tilt-y, 0deg)))
+      translateY(0);
+  }
+  50% {
+    transform:
+      perspective(1050px)
+      rotateX(calc(-2deg + var(--preview-tilt-x, 0deg)))
+      rotateY(calc(7deg + var(--preview-tilt-y, 0deg)))
+      translateY(-5px);
+  }
 }
 
 /* Studio Step Tabs (Zero Scroll) */
@@ -233,14 +340,40 @@ h1, h2, h3, .brand-logo {
   font-weight: 600;
   color: var(--ink-secondary);
   cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 .step-tab-btn.active {
   background: var(--accent-rose);
   color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(168, 100, 115, 0.2);
+  animation: studio-tab-enter 0.22s ease-out both;
+}
+
+.step-tab-btn:not(.active):hover {
+  transform: translateY(-1px);
+}
+
+.step-tab-btn:focus-visible,
+.option-card:focus-visible {
+  outline: 2px solid var(--accent-rose);
+  outline-offset: 2px;
 }
 
 .step-pane { display: none; flex: 1; overflow-y: auto; }
-.step-pane.active { display: block; }
+.step-pane.active {
+  display: block;
+  animation: studio-pane-enter 0.24s ease-out both;
+}
+
+@keyframes studio-tab-enter {
+  from { transform: scale(0.96); }
+  to { transform: scale(1); }
+}
+
+@keyframes studio-pane-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 .option-grid {
   display: grid;
@@ -256,7 +389,12 @@ h1, h2, h3, .brand-logo {
   background: #FFFDFB;
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s, transform 0.14s;
+  transition: border-color 0.15s, transform 0.14s, box-shadow 0.15s, background-color 0.15s;
+}
+.option-card:not(.active):hover {
+  border-color: rgba(168, 100, 115, 0.62);
+  box-shadow: 0 6px 16px rgba(96, 62, 68, 0.1);
+  transform: translateY(-2px);
 }
 .option-card:active { transform: scale(0.96); }
 .option-card.active {
@@ -456,4 +594,524 @@ select {
 .data-table .status-form select {
   width: auto;
   min-width: 104px;
+}
+
+/* Admin-only application navigation */
+.admin-header {
+  background: #4A3237;
+  border-bottom-color: #6C5056;
+}
+
+.admin-header .header-inner {
+  min-height: 68px;
+  height: auto;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #FFFDFB;
+}
+
+.admin-brand span {
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 253, 251, 0.3);
+  border-radius: 999px;
+  color: #F4D2DC;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+}
+
+.admin-nav-links {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-nav-links a {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #E8DADD;
+  font-size: 0.8rem;
+}
+
+.admin-nav-links a:hover,
+.admin-nav-links a.active {
+  background: rgba(255, 253, 251, 0.12);
+  color: #FFFFFF;
+}
+
+.admin-nav-links a.admin-logout {
+  margin-left: 4px;
+  border: 1px solid rgba(255, 253, 251, 0.28);
+}
+
+.admin-footer {
+  background: #4A3237;
+  border-top: 1px solid #6C5056;
+  color: #E8DADD;
+}
+
+.admin-footer .footer-inner {
+  min-height: 48px;
+}
+
+@media (max-width: 760px) {
+  .admin-header .header-inner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-nav-links {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .admin-nav-links a.admin-logout {
+    margin-left: auto;
+  }
+}
+
+
+/* =====================================
+   HEADER KELOLA PELANGGAN - LYDI
+===================================== */
+
+.add-account-toggle {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 20px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 24px 28px !important;
+    margin: 22px 0 25px !important;
+
+    background: #fffdfb !important;
+    border: 1px solid #eadcda !important;
+    border-radius: 16px !important;
+
+    box-shadow: 0 4px 15px rgba(95, 65, 65, 0.05);
+}
+
+.add-account-toggle h3 {
+    margin: 0 0 7px !important;
+    color: #684c50 !important;
+    font-family: inherit;
+    font-size: 21px !important;
+    font-weight: 600;
+}
+
+.add-account-toggle p {
+    margin: 0 !important;
+    color: #a18b8b !important;
+    font-size: 13px !important;
+    line-height: 1.6;
+}
+
+/* Tombol tambah akun */
+.add-account-toggle .btn-add-account {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-width: 155px;
+    padding: 13px 21px !important;
+
+    background: #a96579 !important;
+    color: #ffffff !important;
+
+    border: none !important;
+    border-radius: 10px !important;
+
+    font-family: inherit;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-decoration: none;
+    cursor: pointer;
+
+    box-shadow: 0 4px 10px rgba(169, 101, 121, 0.16);
+    transition: all 0.25s ease;
+}
+
+.add-account-toggle .btn-add-account:hover {
+    background: #8e5064 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(169, 101, 121, 0.23);
+}
+
+/* =====================================
+   FORM TAMBAH AKUN
+===================================== */
+
+.add-account-card {
+    padding: 27px !important;
+    margin-bottom: 25px !important;
+    background: #fffdfb !important;
+    border: 1px solid #eadcda !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 15px rgba(95, 65, 65, 0.05);
+}
+
+.add-account-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 23px;
+    padding-bottom: 17px;
+    border-bottom: 1px solid #f0e5e4;
+}
+
+.add-account-header h3 {
+    margin: 0 0 6px !important;
+    color: #684c50;
+    font-size: 20px;
+}
+
+.add-account-header p {
+    margin: 0 !important;
+    color: #a18b8b;
+    font-size: 13px;
+}
+
+.btn-close-account {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 9px;
+    background: #f7e9eb;
+    color: #a96579;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.account-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 19px 23px;
+}
+
+.account-form-grid .form-group {
+    margin: 0;
+}
+
+.account-form-grid label {
+    display: block;
+    margin-bottom: 8px;
+    color: #70575a;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.account-form-grid input,
+.account-form-grid select {
+    width: 100%;
+    min-height: 45px;
+    padding: 11px 14px;
+    box-sizing: border-box;
+    border: 1px solid #e8dcda;
+    border-radius: 9px;
+    background: #fffaf8;
+    color: #59484a;
+    font-size: 13px;
+    outline: none;
+    transition: 0.2s;
+}
+
+.account-form-grid input:focus,
+.account-form-grid select:focus {
+    border-color: #ad7181;
+    box-shadow: 0 0 0 3px rgba(173, 113, 129, 0.10);
+}
+
+.account-form-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 19px;
+    border-top: 1px solid #f0e5e4;
+}
+
+.btn-cancel-account {
+    padding: 11px 20px;
+    border: 1px solid #e6d9d8;
+    border-radius: 9px;
+    background: #fff;
+    color: #806b6d;
+    cursor: pointer;
+}
+
+.account-form-footer .btn-add-account {
+    padding: 11px 21px;
+    border: none;
+    border-radius: 9px;
+    background: #a96579;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Tampilan HP */
+@media (max-width: 650px) {
+    .page-heading-row {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .add-account-toggle {
+        align-items: flex-start !important;
+        flex-direction: column;
+        padding: 20px !important;
+    }
+
+    .add-account-toggle .btn-add-account {
+        width: 100%;
+    }
+
+    .account-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .account-form-footer {
+        flex-direction: column;
+    }
+
+    .account-form-footer button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .preview-box #live-svg-preview {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+}
+
+@media (hover: none) {
+  .preview-hint {
+    display: none;
+  }
+}
+
+/* Login and registration */
+.auth-wrap {
+  width: min(100%, 1020px);
+  margin: auto;
+  padding: clamp(24px, 5vw, 56px) 20px;
+}
+
+.auth-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  overflow: hidden;
+  padding: 0;
+  border-radius: 22px;
+}
+
+.auth-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 440px;
+  padding: clamp(28px, 5vw, 52px);
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255,255,255,.82), transparent 34%),
+    linear-gradient(145deg, #F5DFE5, #F7EEE5 78%);
+}
+
+.auth-eyebrow {
+  color: var(--accent-rose);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.auth-intro h1 {
+  margin-top: 16px;
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+  line-height: 1;
+}
+
+.auth-intro p {
+  max-width: 340px;
+  margin-top: 14px;
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.auth-back-link {
+  margin-top: 30px;
+  color: var(--ink-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-back-link:hover,
+.auth-switch a:hover {
+  color: var(--accent-rose-hover);
+  text-decoration: underline;
+}
+
+.auth-form-panel {
+  align-self: center;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 52px);
+}
+
+.auth-form-panel h2 {
+  font-size: 1.8rem;
+}
+
+.auth-description {
+  margin: 5px 0 22px;
+  color: var(--ink-secondary);
+  font-size: 0.84rem;
+}
+
+.auth-error {
+  margin-bottom: 16px;
+  padding: 11px 13px;
+  border: 1px solid #EBC3C6;
+  border-radius: 10px;
+  background: #FEF2F2;
+  color: #991B1B;
+  font-size: 0.84rem;
+}
+
+.auth-form,
+.auth-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-field {
+  display: grid;
+  gap: 7px;
+}
+
+.auth-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.auth-field label span {
+  color: var(--ink-secondary);
+  font-weight: 400;
+}
+
+.auth-field input {
+  width: 100%;
+  min-height: 44px;
+}
+
+.auth-password-wrap {
+  position: relative;
+}
+
+.auth-password-wrap input {
+  padding-right: 100px;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-rose);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 2px;
+}
+
+.auth-switch {
+  margin-top: 20px;
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--accent-rose);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .auth-card {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-intro {
+    min-height: auto;
+    padding: 28px;
+  }
+
+  .auth-intro h1 {
+    margin-top: 10px;
+    font-size: 2.2rem;
+  }
+
+  .auth-back-link {
+    margin-top: 18px;
+  }
+
+  .auth-form-panel {
+    padding: 28px;
+  }
+}
+
+.admin-alert {
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 0.84rem;
+}
+
+.admin-alert-error {
+  border-color: #EBC3C6;
+  background: #FEF2F2;
+  color: #991B1B;
+}
+
+.btn:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(168, 100, 115, 0.45);
+  outline-offset: 2px;
 }
