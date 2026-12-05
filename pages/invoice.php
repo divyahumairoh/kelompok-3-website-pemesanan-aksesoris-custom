@@ -3,6 +3,9 @@
 require_once __DIR__ . '/../includes/header.php';
 
 $inv = trim($_GET['inv'] ?? '');
+$invoiceBackUrl = $isAdmin
+    ? baseUrl('pages/admin.php?tab=pesanan')
+    : baseUrl('pages/track_order.php' . ($inv !== '' ? '?inv=' . urlencode($inv) : ''));
 $order = null;
 $items = [];
 $errorMsg = '';
@@ -26,6 +29,10 @@ if ($inv === '') {
     if (!$order) {
         $errorMsg = 'Invoice dengan kode "' . $inv . '" tidak ditemukan.';
     } else {
+        if ($isAdmin) {
+            $invoiceBackUrl = baseUrl('pages/admin.php?tab=pesanan#order-' . (int)$order['id']);
+        }
+
         $itemStmt = $pdo->prepare("
             SELECT
                 oi.*,
@@ -57,8 +64,8 @@ if ($inv === '') {
   <section class="container" style="max-width:740px; display:flex; flex-direction:column; gap:16px;">
 
     <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <a href="<?= baseUrl('pages/track_order.php' . ($inv !== '' ? '?inv=' . urlencode($inv) : '')) ?>" class="btn btn-secondary" style="text-decoration:none;">
-        ← Kembali
+      <a href="<?= htmlspecialchars($invoiceBackUrl) ?>" class="btn btn-secondary" style="text-decoration:none;">
+        <?= $isAdmin ? '← Kembali ke Kelola Pesanan' : '← Kembali' ?>
       </a>
       <?php if ($order): ?>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -74,7 +81,9 @@ if ($inv === '') {
       <div class="card" style="text-align:center; padding:28px;">
         <h2 style="font-size:1.35rem; margin:0 0 8px;">Invoice Tidak Ditemukan</h2>
         <p style="color:#b3363f; font-size:0.86rem; margin:0 0 16px;"><?= htmlspecialchars($errorMsg) ?></p>
-        <a href="<?= baseUrl('pages/track_order.php') ?>" class="btn btn-primary" style="text-decoration:none;">Kembali ke Lacak Pesanan</a>
+        <a href="<?= htmlspecialchars($invoiceBackUrl) ?>" class="btn btn-primary" style="text-decoration:none;">
+          <?= $isAdmin ? 'Kembali ke Kelola Pesanan' : 'Kembali ke Lacak Pesanan' ?>
+        </a>
       </div>
     <?php else: ?>
       <?php
