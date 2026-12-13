@@ -270,28 +270,20 @@
         var radius = Math.max(6.5, Math.min(13, (2 * Math.PI * R / total) * 0.45));
         var tile = radius * 1.9;
 
-        /* Jika ada inisial, pusatkan rangkaian di bagian depan/bawah (90 deg) agar terbaca tegak */
-        if (c.ini.length) {
-          var stepDeg = Math.min(20, 320 / total);
-          var span = stepDeg * total;
-          items.forEach(function (it, i) {
-            /* Susun dari kanan ke kiri di sisi bawah agar huruf terbaca normal kiri -> kanan */
-            var deg = 90 + span * (0.5 - (i + 0.5) / total);
-            var rad = deg * Math.PI / 180;
-            var x = cx + R * Math.cos(rad);
-            var y = cy + R * Math.sin(rad);
-            if (it.type === 'letter') {
-              o += letterBeadSVG(x, y, tile, it.ch, deg - 90);
-            } else {
-              o += beadSVG(x, y, radius, it.hex);
-            }
-          });
-        } else {
-          items.forEach(function (it, i) {
-            var a = -Math.PI / 2 + (2 * Math.PI * (i + 0.5)) / total;
-            o += beadSVG(cx + R * Math.cos(a), cy + R * Math.sin(a), radius, it.hex);
-          });
-        }
+        var letterIndex = 0;
+        items.forEach(function (it, i) {
+          var a = -Math.PI / 2 + (2 * Math.PI * (i + 0.5)) / total;
+          var x = cx + R * Math.cos(a);
+          var y = cy + R * Math.sin(a);
+
+          if (it.type === 'letter') {
+            var ch = c.ini[c.ini.length - 1 - letterIndex];
+            letterIndex++;
+            o += letterBeadSVG(x, y, tile, ch, a * 180 / Math.PI - 90);
+          } else {
+            o += beadSVG(x, y, radius, it.hex);
+          }
+        });
       }
 
       if (c.k) o += charmAt(cx, cy + R + 32, c.k);
