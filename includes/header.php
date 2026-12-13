@@ -5,6 +5,8 @@ require_once __DIR__ . '/../config/koneksi.php';
 
 $currentUser = $_SESSION['user'] ?? null;
 $isAdmin = ($currentUser['role'] ?? '') === 'admin';
+$isCustomer = ($currentUser['role'] ?? '') === 'customer';
+$isGuest = !$isAdmin && !$isCustomer;
 $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 ?>
 <!DOCTYPE html>
@@ -26,7 +28,7 @@ $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 
 <body>
 
-<header class="lydi-header<?= $isAdmin ? ' admin-header' : '' ?>">
+<header class="lydi-header<?= $isAdmin ? ' admin-header' : ($isGuest ? ' guest-header' : '') ?>">
     <div class="container header-inner">
 
         <?php if ($isAdmin): ?>
@@ -61,9 +63,9 @@ $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 
             <nav class="nav-links">
                 <a href="<?= baseUrl('index.php') ?>" class="<?= $currentPage === 'index.php' ? 'active' : '' ?>" <?= $currentPage === 'index.php' ? 'aria-current="page"' : '' ?>>Beranda</a>
-                <a href="<?= baseUrl('pages/kustomisasi.php') ?>" class="<?= $currentPage === 'kustomisasi.php' ? 'active' : '' ?>" <?= $currentPage === 'kustomisasi.php' ? 'aria-current="page"' : '' ?>>Studio Kustom</a>
-                <a href="<?= baseUrl('pages/track_order.php') ?>" class="<?= $currentPage === 'track_order.php' ? 'active' : '' ?>" <?= $currentPage === 'track_order.php' ? 'aria-current="page"' : '' ?>>Lacak Pesanan</a>
-                <?php if ($currentUser): ?>
+                <?php if ($isCustomer): ?>
+                    <a href="<?= baseUrl('pages/kustomisasi.php') ?>" class="<?= $currentPage === 'kustomisasi.php' ? 'active' : '' ?>" <?= $currentPage === 'kustomisasi.php' ? 'aria-current="page"' : '' ?>>Studio Kustom</a>
+                    <a href="<?= baseUrl('pages/track_order.php') ?>" class="<?= $currentPage === 'track_order.php' ? 'active' : '' ?>" <?= $currentPage === 'track_order.php' ? 'aria-current="page"' : '' ?>>Lacak Pesanan</a>
                     <a href="<?= baseUrl('process/auth_process.php?action=logout') ?>">
                         Keluar (<?= htmlspecialchars($currentUser['nama']) ?>)
                     </a>
@@ -72,9 +74,11 @@ $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
                 <?php endif; ?>
             </nav>
 
-            <a href="<?= baseUrl('pages/checkout.php') ?>" class="btn btn-primary<?= $currentPage === 'checkout.php' ? ' header-cta-active' : '' ?>" <?= $currentPage === 'checkout.php' ? 'aria-current="page"' : '' ?>>
-                Checkout
-            </a>
+            <?php if ($isCustomer): ?>
+                <a href="<?= baseUrl('pages/checkout.php') ?>" class="btn btn-primary<?= $currentPage === 'checkout.php' ? ' header-cta-active' : '' ?>" <?= $currentPage === 'checkout.php' ? 'aria-current="page"' : '' ?>>
+                    Checkout
+                </a>
+            <?php endif; ?>
         <?php endif; ?>
 
     </div>
