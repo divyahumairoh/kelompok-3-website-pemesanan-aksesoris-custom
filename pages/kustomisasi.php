@@ -250,24 +250,38 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
       <div style="margin-top:14px;">
         <label style="font-size:.8rem;font-weight:600;">Charm Vintage Coquette</label>
 
-        <div style="display:flex;align-items:center;gap:12px;margin-top:6px;">
-          <select id="charm-select" style="flex:1;">
-            <option value="" data-nama="" data-harga="0">
-              Tanpa Charm
-            </option>
+        <div class="charm-picker-grid" role="group" aria-label="Pilih charm">
+          <button type="button" class="charm-choice active" data-charm-choice=""
+                  data-nama="" data-harga="0" data-gambar=""
+                  aria-label="Tanpa charm" aria-pressed="true">
+            <span class="charm-choice-art charm-choice-none" aria-hidden="true">—</span>
+            <span class="charm-choice-name">Tanpa charm</span>
+            <span class="charm-choice-price">Gratis</span>
+          </button>
+          <?php foreach ($charms as $ch): ?>
+            <button type="button" class="charm-choice"
+                    data-charm-choice="<?= (int)$ch['id'] ?>"
+                    data-nama="<?= htmlspecialchars($ch['nama']) ?>"
+                    data-harga="<?= (int)$ch['harga'] ?>"
+                    data-gambar="<?= !empty($ch['gambar']) ? htmlspecialchars(baseUrl('assets/img/charms/' . $ch['gambar'])) : '' ?>"
+                    aria-pressed="false">
+              <?php if (!empty($ch['gambar'])): ?>
+                <img src="<?= htmlspecialchars(baseUrl('assets/img/charms/' . $ch['gambar'])) ?>"
+                     alt="<?= htmlspecialchars($ch['nama']) ?>" loading="lazy">
+              <?php else: ?>
+                <span class="charm-choice-art" data-charm-name="<?= htmlspecialchars($ch['nama']) ?>" aria-hidden="true"></span>
+              <?php endif; ?>
+              <span class="charm-choice-name"><?= htmlspecialchars($ch['nama']) ?></span>
+              <span class="charm-choice-price"><?= formatRupiah($ch['harga']) ?></span>
+            </button>
+          <?php endforeach; ?>
+        </div>
 
-            <?php foreach ($charms as $ch): ?>
-              <option value="<?= (int)$ch['id'] ?>"
-                      data-nama="<?= htmlspecialchars($ch['nama']) ?>"
-                      data-harga="<?= (int)$ch['harga'] ?>"
-                      data-gambar="<?= !empty($ch['gambar']) ? htmlspecialchars(baseUrl('assets/img/charms/' . $ch['gambar'])) : '' ?>">
-                <?= htmlspecialchars($ch['nama']) ?> (+<?= formatRupiah($ch['harga']) ?>)
-              </option>
-            <?php endforeach; ?>
-          </select>
-
-          <div id="charm-thumb"
-               style="width:56px;height:62px;flex-shrink:0;border:1px solid #E5CFD5;border-radius:10px;background:#FAF0F2;display:flex;align-items:center;justify-content:center;">
+        <div class="charm-selected-preview" aria-live="polite">
+          <div id="charm-thumb" class="charm-selected-art"></div>
+          <div>
+            <strong id="charm-selected-name">Tanpa charm</strong>
+            <p id="charm-selected-price">Tidak ada tambahan biaya.</p>
           </div>
         </div>
       </div>
@@ -307,8 +321,8 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
   var svg       = document.getElementById('live-svg-preview');
   var previewBox = svg ? svg.closest('.preview-box') : null;
   var sizeSel   = document.getElementById('size-select');
-  var charmSel  = document.getElementById('charm-select');
   var thumb     = document.getElementById('charm-thumb');
+  var charmChoices = document.querySelectorAll('[data-charm-choice]');
   var inis      = document.getElementById('initials-input');
   var resetBtn  = document.getElementById('btn-reset-isian');
   var form      = document.getElementById('add-to-cart-form');
@@ -415,7 +429,9 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
      CHARM
   ============================== */
   function selectedCharm() {
-    return charmSel.selectedOptions[0];
+    return document.querySelector('[data-charm-choice].active')
+      || charmChoices[0]
+      || null;
   }
 
   function charmNama() {
@@ -561,7 +577,8 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
 
     addHidden('ukiran_nama', '');
     addHidden('inisial', inis.value.trim());
-    addHidden('charm_id', charmSel.value);
+    var charm = selectedCharm();
+    addHidden('charm_id', charm ? charm.dataset.charmChoice : '');
     addHidden('total_harga', calculateTotal());
   }
 
@@ -616,13 +633,41 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
     });
 
     /* Preview charm */
-    thumb.innerHTML = LydiPreview.charmSVG(charmNama(), charmImg())
-      || '<span style="font-size:.65rem;color:#A86473;text-align:center;">Tanpa<br>charm</span>';
+    var charm = selectedCharm();
+    var selectedCharmName = document.getElementById('charm-selected-name');
+    var selectedCharmPrice = document.getElementById('charm-selected-price');
+    var charmImage = charmImg();
 
-    if (thumb.firstElementChild && thumb.firstElementChild.tagName === 'svg') {
-      thumb.firstElementChild.setAttribute('width', '46');
-      thumb.firstElementChild.setAttribute('height', '52');
+    thumb.innerHTML = '';
+    if (charmImage) {
+      var selectedImage = document.createElement('img');
+      selectedImage.src = charmImage;
+      selectedImage.alt = charmNama();
+      thumb.appendChild(selectedImage);
+    } else if (charmNama()) {
+      thumb.innerHTML = LydiPreview.charmSVG(charmNama())
+        || '<span class="charm-empty-label">Charm</span>';
+      if (thumb.firstElementChild) {
+        thumb.firstElementChild.setAttribute('width', '112');
+        thumb.firstElementChild.setAttribute('height', '112');
+      }
+    } else {
+      thumb.innerHTML = '<span class="charm-empty-label">Tanpa charm</span>';
     }
+
+    if (selectedCharmName) {
+      selectedCharmName.textContent = charmNama() || 'Tanpa charm';
+    }
+    if (selectedCharmPrice) {
+      selectedCharmPrice.textContent = charm && charm.dataset.charmChoice
+        ? rupiah(charm.dataset.harga)
+        : 'Tidak ada tambahan biaya.';
+    }
+    charmChoices.forEach(function (choice) {
+      var isSelected = choice === charm;
+      choice.classList.toggle('active', isSelected);
+      choice.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    });
 
     updateCapacityDisplay();
 
@@ -646,7 +691,14 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
     beads = [];
 
     inis.value = '';
-    charmSel.value = '';
+    charmChoices.forEach(function (choice) {
+      choice.classList.remove('active');
+      choice.setAttribute('aria-pressed', 'false');
+    });
+    if (charmChoices.length) {
+      charmChoices[0].classList.add('active');
+      charmChoices[0].setAttribute('aria-pressed', 'true');
+    }
 
     draw();
   }
@@ -726,7 +778,21 @@ if (!in_array($selectedJenis, $accessoryIds, true)) {
      EVENT CHANGE
   ============================== */
   sizeSel.addEventListener('change', draw);
-  charmSel.addEventListener('change', draw);
+  charmChoices.forEach(function (choice) {
+    choice.addEventListener('click', function () {
+      charmChoices.forEach(function (item) {
+        item.classList.remove('active');
+        item.setAttribute('aria-pressed', 'false');
+      });
+      choice.classList.add('active');
+      choice.setAttribute('aria-pressed', 'true');
+      draw();
+    });
+  });
+
+  document.querySelectorAll('.charm-choice-art').forEach(function (art) {
+    art.innerHTML = LydiPreview.charmSVG(art.dataset.charmName);
+  });
 
   /* ==============================
      EVENT INPUT
