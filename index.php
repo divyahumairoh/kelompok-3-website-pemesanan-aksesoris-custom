@@ -1,334 +1,492 @@
 <?php
-// index.php — Halaman Utama LYDI (Triptych Vintage Coquette 1 Layar Penuh)
+// index.php — Beranda LYDI
 require_once __DIR__ . '/includes/header.php';
-$accessories = $pdo->query("SELECT * FROM accessories")->fetchAll();
+$accessories = $pdo->query("SELECT * FROM accessories")->fetchAll(PDO::FETCH_ASSOC);
+$categoryOrder = array_flip(['gelang', 'kalung', 'cincin', 'gantungan_kunci']);
+usort($accessories, function ($left, $right) use ($categoryOrder) {
+    return ($categoryOrder[$left['id']] ?? PHP_INT_MAX)
+        <=> ($categoryOrder[$right['id']] ?? PHP_INT_MAX);
+});
 ?>
 
 <style>
-  .lydi-footer {
-    display: none !important;
-  }
-
-  @media (min-width: 961px) {
-    html, body {
-      height: 100dvh;
-      overflow: hidden;
-    }
-    body {
-      display: flex;
-      flex-direction: column;
-    }
-    .main-content {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .lydi-home-fit.container.triptych-grid {
-      flex: 1;
-      min-height: 0;
-      height: 100%;
-      width: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: minmax(280px, 1.04fr) minmax(300px, 1.12fr) minmax(300px, 1.16fr);
-      gap: 14px;
-      padding: 12px 20px 14px;
-      box-sizing: border-box;
-    }
-    .lydi-home-fit > * {
-      min-height: 0;
-      height: 100%;
-    }
-  }
-
-  .lydi-col-left {
-    position: relative;
-    border-radius: 56px 56px 16px 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 16px 18px 14px;
-    min-height: 0;
-  }
-  .lydi-hero-media {
-    position: relative;
-    flex: 1;
-    min-height: 85px;
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid #E5CFD5;
-  }
-  .lydi-hero-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .lydi-arch-center {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
+  .home-announcement {
+    padding: 9px 16px;
+    background: #4A3237;
+    color: #FFFDFB;
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .12em;
     text-align: center;
-    padding: 14px 18px;
-    gap: 6px;
-    min-height: 0;
+    text-transform: uppercase;
   }
-  .lydi-bracelet-stage {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
+
+  .home-page {
+    width: min(100% - 40px, 1280px);
+    margin: 0 auto;
+  }
+
+  @keyframes home-arrive {
+    0% { opacity: 0; transform: translateY(22px) scale(.985); }
+    72% { opacity: 1; transform: translateY(-3px) scale(1.004); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes home-fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes home-card-arrive {
+    from { opacity: 0; filter: blur(4px); }
+    to { opacity: 1; filter: blur(0); }
+  }
+
+  .home-hero {
+    display: grid;
+    min-height: min(690px, calc(100vh - 130px));
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(30px, 6vw, 84px);
+    padding: clamp(34px, 5vw, 66px) 0 clamp(50px, 7vw, 88px);
+  }
+
+  .home-copy {
+    max-width: 560px;
+    padding: 8px 0;
+    animation: home-arrive 1.1s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .home-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--accent-rose);
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+  }
+
+  .home-eyebrow::before {
+    width: 28px;
+    height: 1px;
+    background: var(--accent-gold);
+    content: "";
+  }
+
+  .home-copy h1 {
+    margin-top: 19px;
+    font-size: clamp(3.35rem, 6.6vw, 6.1rem);
+    font-weight: 600;
+    letter-spacing: -.045em;
+    line-height: .89;
+  }
+
+  .home-copy h1 em { color: var(--accent-rose); font-weight: 500; }
+  .home-description {
+    max-width: 440px;
+    margin-top: 20px;
+    color: var(--ink-secondary);
+    font-size: clamp(.88rem, 1.2vw, 1rem);
+    line-height: 1.8;
+  }
+
+  .home-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .home-actions .btn { min-height: 46px; padding: 12px 19px; }
+  .home-gate-note {
+    margin-top: 13px;
+    color: var(--ink-secondary);
+    font-size: .72rem;
+    line-height: 1.55;
+  }
+  .home-signature {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 12px;
+    margin-top: 32px;
+    color: var(--ink-secondary);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.03rem;
+    font-style: italic;
   }
-  .lydi-bracelet-stage svg {
-    width: 100%;
-    height: 100%;
-    max-width: 300px;
-    max-height: 275px;
-    filter: drop-shadow(0 10px 18px rgba(168, 100, 115, 0.16));
+
+  .home-signature::before {
+    width: 42px;
+    height: 1px;
+    background: #D9C2BD;
+    content: "";
   }
-  .lydi-products-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 10px;
-    min-height: 0;
-  }
-  .lydi-prod-card {
-    padding: 0;
-    overflow: hidden;
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  .lydi-prod-img-wrap {
+
+  .home-visual {
     position: relative;
-    flex: 1;
-    min-height: 64px;
+    min-height: clamp(390px, 62vh, 640px);
     overflow: hidden;
-    background: #F7E7EB;
+    border: 1px solid rgba(206, 173, 181, .62);
+    border-radius: 46% 46% 16px 16px;
+    background: radial-gradient(circle at 50% 32%, #FFFDFB 0, #F5E0E5 60%, #EAD1D8 100%);
+    box-shadow: 0 28px 70px -38px rgba(96, 62, 68, .42);
+    animation: home-arrive 1.25s cubic-bezier(.2, .8, .2, 1) .18s both;
   }
-  .lydi-prod-img-wrap img {
+
+  .home-visual img {
+    position: absolute;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
+    object-position: center;
   }
-  .lydi-prod-meta {
-    padding: 7px 10px;
-    border-top: 1px solid #E5CFD5;
-    background: #FFFDFC;
-    flex-shrink: 0;
+
+  .home-visual-caption {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    padding: 15px 18px;
+    border: 1px solid rgba(255,255,255,.72);
+    border-radius: 13px;
+    background: rgba(255,253,251,.9);
+    backdrop-filter: blur(9px);
+    animation: home-fade-up .9s cubic-bezier(.16, 1, .3, 1) .48s both;
+  }
+
+  .home-visual-caption span {
+    color: var(--accent-rose);
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+
+  .home-visual-caption strong {
+    display: block;
+    margin-top: 3px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+
+  .home-section { padding: clamp(44px, 7vw, 76px) 0; }
+  .home-section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 22px;
+    animation: home-fade-up .85s cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  .home-section-heading h2 {
+    margin-top: 7px;
+    font-size: clamp(2rem, 4vw, 3.15rem);
+    font-weight: 600;
+    letter-spacing: -.025em;
+    line-height: 1;
+  }
+
+  .home-section-heading > p {
+    max-width: 340px;
+    color: var(--ink-secondary);
+    font-size: .8rem;
+    line-height: 1.7;
+  }
+
+  .home-category-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .home-category {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    color: inherit;
+    text-decoration: none;
+    transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), box-shadow .24s ease, border-color .2s ease;
+    animation: home-card-arrive .85s cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  .home-category:nth-child(1) { animation-delay: .1s; }
+  .home-category:nth-child(2) { animation-delay: .2s; }
+  .home-category:nth-child(3) { animation-delay: .3s; }
+  .home-category:nth-child(4) { animation-delay: .4s; }
+
+  .home-category:hover,
+  .home-category:focus-visible {
+    transform: translateY(-5px) scale(1.012);
+    box-shadow: 0 20px 36px -22px rgba(96, 62, 68, .34), inset 0 1px 0 rgba(255, 255, 255, .9);
+  }
+
+  .home-category:focus-visible {
+    outline: 2px solid var(--accent-rose);
+    outline-offset: 3px;
+  }
+
+  .home-category:active { transform: scale(.985); }
+
+  .home-category-image {
+    position: relative;
+    aspect-ratio: 1 / 1.05;
+    overflow: hidden;
+    background: #F5E5E8;
+  }
+
+  .home-category-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .48s cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .home-category:hover .home-category-image img { transform: scale(1.045); }
+
+  .home-category-action {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255,253,251,.94);
+    color: var(--accent-rose);
+    font-size: 1.05rem;
+    transition: transform .38s cubic-bezier(.34, 1.56, .64, 1);
+  }
+
+  .home-category:hover .home-category-action { transform: translateX(3px); }
+  .home-category-body { padding: 15px 15px 16px; }
+  .home-category-kicker {
+    color: var(--accent-rose);
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .home-category h3 {
+    margin-top: 5px;
+    font-size: 1.28rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .home-category-description {
+    min-height: 42px;
+    margin-top: 7px;
+    color: var(--ink-secondary);
+    font-size: .7rem;
+    line-height: 1.55;
+  }
+
+  .home-category-price {
+    display: block;
+    margin-top: 12px;
+    color: var(--accent-rose);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    font-weight: 600;
+  }
+
+  .home-category-cta {
+    display: block;
+    margin-top: 9px;
+    color: var(--accent-rose);
+    font-size: .69rem;
+    font-weight: 700;
+  }
+
+  .home-steps-section {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 32px;
+    margin: 20px 0 76px;
+    padding: clamp(24px, 4vw, 42px);
+    border: 1px solid #E5CFD5;
+    border-radius: 20px;
+    background:
+      radial-gradient(circle at 8% 0, rgba(255,255,255,.9), transparent 42%),
+      linear-gradient(120deg, #F7E5E9, #FFFDFB 75%);
+    animation: home-fade-up .95s cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  .home-steps-copy h2 {
+    margin-top: 7px;
+    font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+    line-height: .98;
+  }
+
+  .home-steps-copy p {
+    max-width: 340px;
+    margin-top: 10px;
+    color: var(--ink-secondary);
+    font-size: .78rem;
+    line-height: 1.7;
+  }
+
+  .home-steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .home-step {
+    min-height: 132px;
+    padding: 14px;
+    border: 1px solid rgba(206,173,181,.55);
+    border-radius: 12px;
+    background: rgba(255,253,251,.8);
+    animation: home-fade-up .8s cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  .home-step:nth-child(1) { animation-delay: .12s; }
+  .home-step:nth-child(2) { animation-delay: .24s; }
+  .home-step:nth-child(3) { animation-delay: .36s; }
+
+  .home-step span {
+    color: var(--accent-rose);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .64rem;
+    font-weight: 700;
+  }
+
+  .home-step h3 { margin-top: 12px; font-size: 1.12rem; }
+  .home-step p { margin-top: 5px; color: var(--ink-secondary); font-size: .68rem; line-height: 1.5; }
+
+  @media (max-width: 900px) {
+    .home-hero { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 28px; }
+    .home-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home-steps-section { grid-template-columns: 1fr; gap: 22px; }
+  }
+
+  @media (max-width: 760px) {
+    .home-page { width: min(100% - 32px, 620px); }
+    .home-hero {
+      min-height: auto;
+      grid-template-columns: 1fr;
+      gap: 30px;
+      padding: 38px 0 48px;
+    }
+
+    .home-copy h1 { font-size: clamp(3.2rem, 14vw, 5rem); }
+    .home-description { margin-top: 16px; }
+    .home-signature { margin-top: 24px; }
+    .home-visual { min-height: min(112vw, 480px); }
+    .home-section-heading { align-items: flex-start; flex-direction: column; }
+    .home-steps-section { margin-bottom: 42px; }
+  }
+
+  @media (max-width: 430px) {
+    .home-category-grid { gap: 8px; }
+    .home-category-body { padding: 11px; }
+    .home-category h3 { font-size: 1.08rem; }
+    .home-category-description { min-height: 54px; font-size: .66rem; }
+    .home-steps-grid { grid-template-columns: 1fr; }
+    .home-step { min-height: auto; }
+    .home-step h3 { margin-top: 5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-copy,
+    .home-visual,
+    .home-visual-caption,
+    .home-section-heading,
+    .home-category,
+    .home-steps-section,
+    .home-step {
+      animation: none;
+    }
+
+    .home-category { transition: none; }
+    .home-category:hover,
+    .home-category:focus-visible,
+    .home-category:active { transform: none; }
+    .home-category-image img,
+    .home-category-action { transition: none; }
   }
 </style>
 
-<section class="container triptych-grid lydi-home-fit">
-  <!-- Kolom 1: Editorial + Foto Studio Utama Vintage Coquette -->
-  <div class="card lydi-col-left">
-    <!-- Ornamen Mawar Pastel Pojok -->
-    <svg viewBox="0 0 72 72" width="36" height="36" style="position:absolute; top:10px; right:16px; pointer-events:none; opacity:0.8;" aria-hidden="true">
-      <path d="M36 38 C35 49, 34 58, 34 65" stroke="#8FA893" stroke-width="1.6" stroke-linecap="round" fill="none" />
-      <path d="M35 49 C25 46, 19 49, 17 54 C24 55, 30 53, 35 50 Z" fill="#BDD0BF" stroke="#6F8773" stroke-width="1" />
-      <path d="M35 46 C44 42, 51 44, 54 49 C47 51, 40 49, 35 47 Z" fill="#BDD0BF" stroke="#6F8773" stroke-width="1" />
-      <circle cx="36" cy="26" r="12" fill="#F5D6DF" stroke="#A86473" stroke-width="1.2" />
-      <path d="M29 25 C31 19, 41 19, 42 26 C42 32, 31 32, 31 26" stroke="#A86473" stroke-width="1.1" fill="none" />
-    </svg>
+<div class="home-announcement">Dirancang olehmu · dibuat khusus untuk ceritamu</div>
 
-    <div>
-      <div style="display:flex; align-items:center; gap:7px; margin-bottom:3px;">
-        <svg viewBox="0 0 80 56" width="24" height="16" fill="none" aria-hidden="true">
-          <path d="M38 24 C23 9, 6 12, 8 24 C10 35, 25 34, 38 25 Z" fill="#F4D2DC" stroke="#A86473" stroke-width="1.4" />
-          <path d="M42 24 C57 9, 74 12, 72 24 C70 35, 55 34, 42 25 Z" fill="#F4D2DC" stroke="#A86473" stroke-width="1.4" />
-          <ellipse cx="40" cy="24.5" rx="5.5" ry="4.5" fill="#FFFDFB" stroke="#C19E7B" stroke-width="1.3" />
-        </svg>
-        <p style="font-size:0.84rem; color:var(--accent-rose); font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; margin:0;">
-          Kustomisasi Aksesoris by LYDI
-        </p>
-      </div>
-      <h1 style="font-size:clamp(1.75rem, 2.3vw, 2.2rem); line-height:1.05; margin:0 0 6px;">
-        Kelembutan Pita &amp; Mutiara Klasik.
-      </h1>
-      <p style="font-size:0.8rem; color:var(--ink-secondary); line-height:1.45; margin:0;">
-        Rancang gelang mutiara, kalung choker pita, bag charm, atau cincin dainty bernuansa pink &amp; pastel lembut dengan harga per manik real-time, ukiran nama, dan charm personal.
+<div class="home-page">
+  <section class="home-hero">
+    <div class="home-copy">
+      <p class="home-eyebrow">LYDI · Personal jewelry studio</p>
+      <h1>Perhiasan kecil,<br><em>cerita yang besar.</em></h1>
+      <p class="home-description">
+        Bukan sekadar aksesori. Rancang gelang, kalung, cincin, atau bag charm dengan pilihan warna, manik, inisial, dan charm yang paling menggambarkan dirimu.
       </p>
-    </div>
-
-    <div class="lydi-hero-media">
-      <img src="<?= baseUrl('assets/img/hero.jpg') ?>" alt="Koleksi LYDI Wanita Vintage Coquette">
-      <svg viewBox="0 0 80 56" width="30" height="20" class="vintage-corner-ornament" fill="none" aria-hidden="true">
-        <path d="M38 24 C23 9, 6 12, 8 24 C10 35, 25 34, 38 25 Z" fill="#F4D2DC" stroke="#A86473" stroke-width="1.4" />
-        <path d="M42 24 C57 9, 74 12, 72 24 C70 35, 55 34, 42 25 Z" fill="#F4D2DC" stroke="#A86473" stroke-width="1.4" />
-        <path d="M36 25 L16 49 M44 25 L64 49" stroke="#A86473" stroke-width="1.3" stroke-linecap="round" />
-        <ellipse cx="40" cy="24.5" rx="5.5" ry="4.5" fill="#FFFDFB" stroke="#C19E7B" stroke-width="1.3" />
-      </svg>
-    </div>
-
-    <div style="display:flex; flex-direction:column; gap:7px; flex-shrink:0;">
-      <div style="display:flex; gap:8px;">
-        <a href="<?= baseUrl('pages/kustomisasi.php') ?>" class="btn btn-primary" style="flex:1; padding:8px 12px; font-size:0.84rem;">Buka Studio Kustom</a>
-        <a href="<?= baseUrl('pages/keranjang.php') ?>" class="btn btn-champagne" style="padding:8px 12px; font-size:0.84rem;">Tas Belanja</a>
+      <div class="home-actions">
+        <?php if ($isCustomer): ?>
+          <a href="<?= baseUrl('pages/kustomisasi.php') ?>" class="btn btn-primary">Rancang Milikmu <span aria-hidden="true">→</span></a>
+          <a href="<?= baseUrl('pages/track_order.php') ?>" class="btn btn-secondary">Lacak Pesanan</a>
+        <?php else: ?>
+          <a href="<?= baseUrl('pages/register.php') ?>" class="btn btn-primary">Daftar &amp; Mulai Rancang <span aria-hidden="true">→</span></a>
+          <a href="<?= baseUrl('pages/login.php') ?>" class="btn btn-secondary">Sudah punya akun? Masuk</a>
+          <p class="home-gate-note">Studio Kustom tersedia setelah kamu masuk ke akun.</p>
+        <?php endif; ?>
       </div>
-      <svg viewBox="0 0 240 12" class="vintage-lace-divider" preserveAspectRatio="none" fill="none" aria-hidden="true">
-        <path d="M0 2 Q10 10 20 2 Q30 10 40 2 Q50 10 60 2 Q70 10 80 2 Q90 10 100 2 Q110 10 120 2 Q130 10 140 2 Q150 10 160 2 Q170 10 180 2 Q190 10 200 2 Q210 10 220 2 Q230 10 240 2" stroke="#DFC4CC" stroke-width="1.2" />
-      </svg>
-    </div>
-  </div>
-
-  <!-- Kolom 2: Portal Blush, Tiara Mutiara & Gelang Detail Tengah -->
-  <div class="arch-card lydi-arch-center">
-    <div style="flex-shrink:0;">
-      <svg viewBox="0 0 120 56" width="54" height="25" style="opacity:0.88; margin:0 auto -4px; display:block;" fill="none" aria-hidden="true">
-        <path d="M12 45 C35 34, 85 34, 108 45" stroke="#C19E7B" stroke-width="2" stroke-linecap="round" />
-        <path d="M16 42 C26 20, 42 20, 46 35 C51 10, 69 10, 74 35 C78 20, 94 20, 104 42" stroke="#C19E7B" stroke-width="1.5" stroke-linejoin="round" />
-        <ellipse cx="60" cy="23" rx="5.5" ry="7" fill="#F4D2DC" stroke="#A86473" stroke-width="1.2" />
-        <circle cx="60" cy="11" r="3.2" fill="#FFFDFB" stroke="#C19E7B" stroke-width="1.1" />
-        <circle cx="38" cy="22" r="2.6" fill="#FFFDFB" stroke="#C19E7B" stroke-width="1" />
-        <circle cx="82" cy="22" r="2.6" fill="#FFFDFB" stroke="#C19E7B" stroke-width="1" />
-      </svg>
-      <span style="font-size:0.8rem; color:var(--accent-rose); font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600;">Pratinjau Studio Langsung</span>
-      <h2 style="font-size:1.48rem; margin:0;">Gelang Mutiara &amp; Pita</h2>
+      <p class="home-signature">Satu aksesori. Seribu cerita.</p>
     </div>
 
-    <div class="lydi-bracelet-stage">
-      <svg viewBox="0 0 300 280" aria-label="Gelang Mutiara dan Pita Vintage Coquette LYDI">
-        <defs>
-          <radialGradient id="lydiPearlMain" cx="32%" cy="28%" r="68%">
-            <stop offset="0%" stop-color="#FFFFFF" />
-            <stop offset="45%" stop-color="#FFF8FA" />
-            <stop offset="82%" stop-color="#EED6DD" />
-            <stop offset="100%" stop-color="#D5B2BC" />
-          </radialGradient>
+    <div class="home-visual">
+      <img src="<?= baseUrl('assets/img/hero.jpg') ?>"
+           alt="Inspirasi koleksi perhiasan LYDI dengan mutiara, pita, dan detail personal"
+           fetchpriority="high">
+      <div class="home-visual-caption">
+        <span>Made personal, made with love</span>
+        <strong>Detail manis, pilihanmu sendiri.</strong>
+      </div>
+    </div>
+  </section>
 
-          <radialGradient id="lydiPinkBead" cx="32%" cy="28%" r="68%">
-            <stop offset="0%" stop-color="#FFE9F0" />
-            <stop offset="52%" stop-color="#F1B3C2" />
-            <stop offset="100%" stop-color="#C87B8E" />
-          </radialGradient>
+  <section class="home-section" id="koleksi">
+    <div class="home-section-heading">
+      <div>
+        <p class="home-eyebrow">Temukan model favoritmu</p>
+        <h2>Apa yang ingin kamu kreasikan?</h2>
+      </div>
+      <p>Pilih model favoritmu. Masuk atau buat akun untuk mulai merancang di Studio Kustom.</p>
+    </div>
 
-          <radialGradient id="lydiSageBead" cx="32%" cy="28%" r="68%">
-            <stop offset="0%" stop-color="#F2F9F3" />
-            <stop offset="58%" stop-color="#C4D8C6" />
-            <stop offset="100%" stop-color="#8FA893" />
-          </radialGradient>
-
-          <radialGradient id="lydiLilacBead" cx="32%" cy="28%" r="68%">
-            <stop offset="0%" stop-color="#FAF4FF" />
-            <stop offset="58%" stop-color="#DECBE9" />
-            <stop offset="100%" stop-color="#A88EB8" />
-          </radialGradient>
-
-          <linearGradient id="lydiSilkBow" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#FFE3EC" />
-            <stop offset="55%" stop-color="#F3BAC9" />
-            <stop offset="100%" stop-color="#D994A6" />
-          </linearGradient>
-
-          <linearGradient id="lydiChampagneGold" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#F5E1C8" />
-            <stop offset="55%" stop-color="#D8B38A" />
-            <stop offset="100%" stop-color="#B38A5E" />
-          </linearGradient>
-        </defs>
-
-        <circle cx="150" cy="128" r="102" fill="none" stroke="#C7A98B" stroke-width="0.9" stroke-dasharray="2.5 5" opacity="0.5" />
-        <circle cx="150" cy="128" r="94" fill="none" stroke="#E5CFD5" stroke-width="0.8" opacity="0.55" />
-
-        <ellipse cx="150" cy="128" rx="76" ry="70" fill="none" stroke="#DDA3B1" stroke-width="4.2" />
-        <ellipse cx="150" cy="128" rx="79.5" ry="73.5" fill="none" stroke="url(#lydiChampagneGold)" stroke-width="1.2" stroke-dasharray="3.5 2.5" />
-        <ellipse cx="150" cy="128" rx="72.5" ry="66.5" fill="none" stroke="#F8E7EC" stroke-width="1.2" opacity="0.9" />
-
+    <div class="home-category-grid">
+      <?php foreach ($accessories as $accessory): ?>
         <?php
-        $cx = 150;
-        $cy = 128;
-        $rx = 76;
-        $ry = 70;
-        $totalBeads = 16;
-        $fills = [
-            'url(#lydiPearlMain)',
-            'url(#lydiPinkBead)',
-            'url(#lydiPearlMain)',
-            'url(#lydiSageBead)',
-            'url(#lydiPearlMain)',
-            'url(#lydiLilacBead)',
-            'url(#lydiPearlMain)',
-            'url(#lydiPinkBead)',
-        ];
-        for ($i = 0; $i < $totalBeads; $i++):
-            $deg = -90 + ($i * (360 / $totalBeads));
-            $rad = deg2rad($deg);
-            $bx = round($cx + $rx * cos($rad), 2);
-            $by = round($cy + $ry * sin($rad), 2);
-            $fill = $fills[$i % count($fills)];
-            $isPearl = ($i % 2 === 0);
-            $radius = $isPearl ? 8.2 : 7.3;
-            $strokeColor = $isPearl ? '#C7A98B' : '#9E5869';
+        $categoryUrl = $isCustomer
+            ? baseUrl('pages/kustomisasi.php?jenis=' . urlencode($accessory['id']))
+            : baseUrl('pages/register.php');
         ?>
-          <g>
-            <circle cx="<?= $bx ?>" cy="<?= round($by + 1.4, 2) ?>" r="<?= $radius ?>" fill="#A86473" opacity="0.12" />
-            <circle cx="<?= $bx ?>" cy="<?= $by ?>" r="<?= $radius ?>" fill="<?= $fill ?>" stroke="<?= $strokeColor ?>" stroke-width="1.15" />
-            <ellipse cx="<?= round($bx - 2.3, 2) ?>" cy="<?= round($by - 2.5, 2) ?>" rx="2.3" ry="1.5" transform="rotate(-28 <?= round($bx - 2.3, 2) ?> <?= round($by - 2.5, 2) ?>)" fill="#FFFFFF" opacity="0.9" />
-          </g>
-        <?php endfor; ?>
-
-        <g transform="translate(212, 62) rotate(24)">
-          <path d="M-3 3 C-7 13, -15 21, -21 26 L-15 28 C-10 22, -3 14, 0 5 Z" fill="url(#lydiSilkBow)" stroke="#9E5869" stroke-width="1.1" stroke-linejoin="round" />
-          <path d="M3 3 C8 13, 15 21, 21 26 L15 28 C10 22, 3 14, 0 5 Z" fill="url(#lydiSilkBow)" stroke="#9E5869" stroke-width="1.1" stroke-linejoin="round" />
-
-          <path d="M-2 0 C-15 -16, -32 -12, -29 2 C-27 12, -12 10, -2 2 Z" fill="url(#lydiSilkBow)" stroke="#9E5869" stroke-width="1.2" />
-          <path d="M2 0 C15 -16, 32 -12, 29 2 C27 12, 12 10, 2 2 Z" fill="url(#lydiSilkBow)" stroke="#9E5869" stroke-width="1.2" />
-
-          <path d="M-6 0 C-14 -7, -22 -5, -23 1" fill="none" stroke="#FFFDFC" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
-          <path d="M6 0 C14 -7, 22 -5, 23 1" fill="none" stroke="#FFFDFC" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
-
-          <rect x="-4.5" y="-4.5" width="9" height="9" rx="3.2" fill="#FFFDFB" stroke="url(#lydiChampagneGold)" stroke-width="1.3" />
-        </g>
-
-        <line x1="224" y1="84" x2="229" y2="96" stroke="#C7A98B" stroke-width="1.1" />
-        <circle cx="229" cy="99" r="3.6" fill="url(#lydiPearlMain)" stroke="#C7A98B" stroke-width="1" />
-
-        <circle cx="150" cy="199" r="3.2" fill="none" stroke="url(#lydiChampagneGold)" stroke-width="1.4" />
-        <line x1="150" y1="202.2" x2="150" y2="207" stroke="url(#lydiChampagneGold)" stroke-width="1.4" />
-
-        <circle cx="150" cy="224" r="17.5" fill="url(#lydiChampagneGold)" stroke="#9E5869" stroke-width="1.2" />
-        <circle cx="150" cy="224" r="14.8" fill="#FFFDFB" stroke="#D8B38A" stroke-width="1" />
-        <circle cx="150" cy="224" r="12.3" fill="#FAF0F2" stroke="#E5CFD5" stroke-width="0.9" stroke-dasharray="2 2" />
-
-        <text x="150" y="227.5" text-anchor="middle" fill="#8C4A5A" font-size="8.6" font-weight="700" letter-spacing="1.2" font-family="JetBrains Mono, monospace">LYDI</text>
-      </svg>
+        <a class="card home-category"
+           href="<?= $categoryUrl ?>">
+          <div class="home-category-image">
+            <img src="<?= baseUrl('assets/img/' . rawurlencode($accessory['id']) . '.jpg') ?>"
+                 alt="<?= htmlspecialchars($accessory['nama']) ?>"
+                 loading="lazy">
+            <span class="home-category-action" aria-hidden="true">→</span>
+          </div>
+          <div class="home-category-body">
+            <span class="home-category-kicker"><?= $isCustomer ? 'Siap dikustom' : 'Buat akun untuk merancang' ?></span>
+            <h3><?= htmlspecialchars($accessory['nama']) ?></h3>
+            <p class="home-category-description"><?= htmlspecialchars($accessory['deskripsi'] ?? '') ?></p>
+            <span class="home-category-price">Mulai <?= formatRupiah((int)$accessory['harga_dasar']) ?></span>
+            <span class="home-category-cta"><?= $isCustomer ? 'Rancang model ini →' : 'Daftar untuk mulai →' ?></span>
+          </div>
+        </a>
+      <?php endforeach; ?>
     </div>
+  </section>
 
-    <a href="<?= baseUrl('pages/kustomisasi.php') ?>" class="btn btn-primary" style="width:100%; padding:8px 14px; font-size:0.84rem; flex-shrink:0;">Rancang Desain Anda</a>
-  </div>
-
-  <!-- Kolom 3: 4 Kartu Produk Wanita Bergambar Contoh + Ornamen Pojok -->
-  <div class="lydi-products-grid">
-    <?php foreach ($accessories as $acc): ?>
-      <?php $imgFile = $acc['id'] . '.jpg'; ?>
-      <a href="<?= baseUrl('pages/kustomisasi.php?jenis=' . urlencode($acc['id'])) ?>" class="card lydi-prod-card">
-        <div class="lydi-prod-img-wrap">
-          <img src="<?= baseUrl('assets/img/' . $imgFile) ?>" alt="<?= htmlspecialchars($acc['nama']) ?>">
-          <svg viewBox="0 0 80 56" width="24" height="16" class="vintage-corner-ornament" fill="none" aria-hidden="true">
-            <path d="M38 24 C23 9, 6 12, 8 24 C10 35, 25 34, 38 25 Z" fill="#F4D2DC" stroke="#A86473" stroke-width="1.4" />
-            <path d="M42 24 C57 9, 74 12, 72 24 C70 35, 55 34, 42 25 Z" fill="#F4D2DC" stroke="#A86473" stroke-width="1.4" />
-            <ellipse cx="40" cy="24.5" rx="5.5" ry="4.5" fill="#FFFDFB" stroke="#C19E7B" stroke-width="1.3" />
-          </svg>
-        </div>
-        <div class="lydi-prod-meta">
-          <div class="mono" style="font-size:0.7rem; font-weight:600; color:var(--accent-rose); line-height:1.2;"><?= formatRupiah($acc['harga_dasar']) ?></div>
-          <strong style="font-size:0.92rem; font-family:'Cormorant Garamond',serif; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?= htmlspecialchars($acc['nama']) ?></strong>
-        </div>
-      </a>
-    <?php endforeach; ?>
-  </div>
-</section>
+  <section class="home-steps-section">
+    <div class="home-steps-copy">
+      <p class="home-eyebrow">Gampang, dari awal sampai jadi</p>
+      <h2>Jadikan idemu aksesori favorit.</h2>
+      <p><?= $isCustomer ? 'Pilih model, susun detail sesuai gayamu, lalu lihat hasil rancangan secara langsung.' : 'Masuk atau daftar terlebih dahulu untuk membuka studio dan mulai merancang.' ?></p>
+    </div>
+    <div class="home-steps-grid">
+      <article class="home-step"><span>01 / PILIH</span><h3>Tentukan model</h3><p>Gelang, kalung, cincin, atau bag charm.</p></article>
+      <article class="home-step"><span>02 / RANCANG</span><h3>Tambah detail</h3><p>Pilih bahan, manik, inisial, dan charm.</p></article>
+      <article class="home-step"><span>03 / PESAN</span><h3>Lanjutkan pesanan</h3><p>Periksa rancangan dan selesaikan checkout.</p></article>
+    </div>
+  </section>
+</div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
